@@ -1,44 +1,79 @@
-use App\Models\Student;
-
 <?php
+
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
+use App\Models\Document;
 
 class DocumentController extends Controller
 {
-    // Create
-    public function store()
-    {
-        Student::create([...]);
-    }
-
-    // Read
     public function index()
     {
-        return Student::all();
+        $documents = Document::all();
+        return view('documents.index', compact('documents'));
     }
 
     public function show($id)
     {
-        return Student::find($id);
+        $document = Document::findOrFail($id);
+        return view('documents.show', compact('document'));
     }
 
-    public function filter()
+    public function create()
     {
-        return Student::where('age', '>', 18)->get();
+        return view('documents.create');
     }
 
-    // Update
-    public function update($id)
+    public function store(Request $request)
     {
-        $student = Student::find($id);
-        $student->update(['age' => 21]);
+        $validated = $request->validate([
+            'reference' => 'required|string|max:50',
+            'titre' => 'required|string|max:150',
+            'description' => 'nullable|string',
+            'type' => 'required|in:facture,contrat,rapport,autre',
+            'fichier' => 'required|string',
+            'statut' => 'required|in:en_attente,valide,rejete',
+            'date_depot' => 'required|date',
+            'montant' => 'nullable|numeric',
+            'est_actif' => 'boolean',
+        ]);
+        $validated['fichier'] = $request->file('fichier')->store('Documents', 'public');
+        Document::create($validated);
+
+        return redirect()->route('documents.index');
     }
 
-    // Delete
+    public function edit($id)
+    {
+
+        $document = Document::findOrFail($id);
+        return view("documents.edit", compact("document"));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'reference' => 'string|max:50',
+            'titre' => 'string|max:150',
+            'description' => 'nullable|string',
+            'type' => 'in:facture,contrat,rapport,autre',
+            'fichier' => 'string',
+            'statut' => 'in:en_attente,valide,rejete',
+            'date_depot' => 'date',
+            'montant' => 'nullable|numeric',
+            'est_actif' => 'boolean',
+        ]);
+        $validated['fichier'] = $request->file('fichier')->store('Documents', 'public');
+        $document = Document::findOrFail($id);
+        $document->update($validated);
+        return redirect()->route('documents.index');
+    }
+
     public function destroy($id)
     {
-        $student = Student::find($id);
-        $student->delete();
+
+        $document = Document::findOrFail($id);
+        $document->delete();
+        return redirect()->route('documents.index');
     }
 }
